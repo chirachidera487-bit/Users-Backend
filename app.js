@@ -15,12 +15,15 @@ dotenv.config({ path: "./.env" });
 
 const app = express();
 const Port = process.env.PORT || 3000;
-const allowedOrigins = (process.env.CORS_ORIGIN ||
-  "http://127.0.0.1:5500,http://localhost:5500")
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const allowedOrigins = [
+  'https://frontend7854-x6al.vercel.app'
+];
 
+app.use(cors({
+  origin: allowedOrigins,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  credentials: true // Include this if you send cookies or auth headers
+}));
 const corsOptions = {
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) {
