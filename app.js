@@ -14,19 +14,30 @@ import { registerChatSocket } from './socket/chatSocket.js';
 dotenv.config({ path: "./.env" }); 
 
 const app = express();
-const Port = 3000;
+const Port = process.env.PORT || 3000;
+const allowedOrigins = (process.env.CORS_ORIGIN ||
+  "http://127.0.0.1:5500,http://localhost:5500")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("Origin not allowed by CORS"));
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+};
 // Create HTTP server
 const httpServer = createServer(app);
   
 app.use(express.json());
 app.use(cookieParser());
 
-app.use(cors({
-  origin: "http://127.0.0.1:5500",
-  credentials: true,
-  methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-}));
+app.use(cors(corsOptions));
  
 app.use("/users", usersRoutes);
 app.use("/auth", authRoutes);
@@ -39,11 +50,7 @@ app.get("/", (req, res) => {
 
 // Initialize Socket.IO
 const io = new Server(httpServer, {
-  cors: {
-    origin: "http://127.0.0.1:5500",
-    credentials: true,
-    methods: ["GET", "POST"],
-  }
+  cors: corsOptions
 });
 
 registerChatSocket(io);
@@ -57,6 +64,6 @@ mongoose.connect(process.env.DATABASE_URL)
   });
 
 // Start the HTTP server instead of app.listen()
-httpServer.listen(Port, () => {
+httpServer.listen(Port, "0.0.0.0", () => {
   console.log(`server is running on port ${Port}`);
 });

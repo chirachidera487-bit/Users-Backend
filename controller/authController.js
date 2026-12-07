@@ -16,11 +16,12 @@ export const authenticateUser = async (req, res) => {
     const user = response.user;
     const token = response.token;
 
+    const isProduction = process.env.NODE_ENV === "production";
     res.cookie("token", token, {
       httpOnly: true,
-      secure: true, // local development
-      sameSite: "none",
-      partitioned: true
+      secure: isProduction,
+      sameSite: isProduction ? "none" : "lax",
+      ...(isProduction ? { partitioned: true } : {})
     });
 
     return res.status(200).json({

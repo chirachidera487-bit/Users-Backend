@@ -30,17 +30,19 @@ export const authenticate = (req, res, next) => {
         });
     }
 };
-
 const analyseCookie = (cookieHeader, name) => {
-console.log("Cookie Header:", cookieHeader);
-const cookie = cookieHeader
-?.split(";")
-.map((part) =>part.trim())
-.find((part)=> part.startwith(`${name}=`));
+  if (!cookieHeader) {
+    return null;
+  }
 
-console.log(`Found the cookie ${cookie}`)
-return cookie ? decodeURIComponent(cookie.slice(name.length + 1)) : null;
+  const cookie = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`));
 
+  return cookie
+    ? decodeURIComponent(cookie.slice(name.length + 1))
+    : null;
 };
 
 const getTheAuthenticatedUser = ( token ) => {
@@ -68,13 +70,16 @@ export const authentication = (req, res, next)=>{
     return res.status(error.statusCode || 500).send({ message: error.message})
  }
 };
-
 export const authenticateSocket = (socket, next) => {
   try {
-    const token = analyseCookie(socket.handshake.header.cookie, "token")
-socket.data.user = getTheAuthenticatedUser(token);
-return next();
+    const token =
+      socket.handshake.auth?.token ||
+      analyseCookie(socket.handshake.headers?.cookie, "token");
+
+    socket.data.user = getTheAuthenticatedUser(token);
+    return next();
   } catch (error) {
-    return next (new Error(error.message));
+    console.error("Socket authentication error:", error.message);
+    return next(new Error(error.message));
   }
-}
+};

@@ -36,6 +36,7 @@
 
   return {
     user: {
+      id: user._id.toString(),
       userName: user.userName,
       email: user.email,
       role: user.role,
